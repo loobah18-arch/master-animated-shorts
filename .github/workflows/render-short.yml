@@ -39,6 +39,7 @@ jobs:
           PROPS='{"noAudio":true}'
           npx remotion render src/index.ts Film "shards/part_$(printf '%02d' "$SHARD").mp4" \
             --frames="${START}-${END}" \
+            --concurrency=1 --timeout=240000 \
             --gl=swangle --chromium-flags="$FLAGS" --props="$PROPS" --crf=20
           ls -lh shards/
       - name: Upload video shard
