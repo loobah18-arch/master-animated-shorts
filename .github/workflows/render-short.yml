@@ -7,6 +7,7 @@ on:
 jobs:
   render:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -15,11 +16,30 @@ jobs:
       - name: Install dependencies in references/source
         working-directory: references/source
         run: npm install
-      - name: Render Remotion short
+      - name: Render Remotion short (headless WebGL with SwiftShader)
         working-directory: references/source
-        run: xvfb-run -a npx remotion render src/index.ts Film out/short.mp4 --gl=angle --angle-backend=swiftshader
+        env:
+          REMOTION_GL: swangle
+        run: |
+          mkdir -p out
+          FLAGS='{"enable-unsafe-swiftshader":true,"ignore-gpu-blocklist":true}'
+          PROPS='{"noAudio":true}'
+          echo "=== Attempt 1: swangle + enable-unsafe-swiftshader ==="
+          if npx remotion still src/index.ts Film out/probe.jpg --frame=1 --gl=swangle --chromium-flags="$FLAGS" --props="$PROPS"; then
+            echo "Probe succeeded with swangle!"
+            npx remotion render src/index.ts Film out/short.mp4 --gl=swangle --chromium-flags="$FLAGS" --props="$PROPS" --crf=20
+          else
+            echo "=== Attempt 2: chrome-for-testing + angle/swiftshader ==="
+            FLAGS2='{"use-angle":"swiftshader","enable-unsafe-swiftshader":true,"ignore-gpu-blocklist":true}'
+            npx remotion browser ensure --chrome-mode=chrome-for-testing
+            npx remotion render src/index.ts Film out/short.mp4 --chrome-mode=chrome-for-testing --gl=angle --chromium-flags="$FLAGS2" --props="$PROPS" --crf=20
+          fi
       - name: Upload rendered short
         uses: actions/upload-artifact@v4
         with:
           name: animated-short
-          path: references/source/out/short.mp4
+          path: |
+            references/source/out/short.mp4
+            references/source/out/probe.jpg
+            references/source/demo_sheet.jpg
+          if-no-files-found: error
