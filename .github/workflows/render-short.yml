@@ -64,6 +64,9 @@ jobs:
           path: shards/
       - name: Concatenate shards into final MP4
         run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          fi
           mkdir -p out
           ls -1 shards/part_*.mp4 | sort | awk '{print "file \x27"$0"\x27"}' > concat.txt
           cat concat.txt
